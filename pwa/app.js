@@ -8,7 +8,8 @@
 
   const DEFAULT_SETTINGS = {
     wpmMin: 54, wpmMax: 84, speedVariance: 25,
-    typoRate: 3, fixRate: 80, useDuration: false, durationMin: 10, durationSec: 0
+    typoRate: 3, fixRate: 80, useDuration: false, durationMin: 10, durationSec: 0,
+    voiceInput: false, hapticFeedback: false, autoTheme: true, voiceLang: "en-US"
   };
 
   let settings = { ...DEFAULT_SETTINGS };
@@ -175,6 +176,9 @@
     $("fixVal").textContent = `${settings.fixRate}%`;
     $("wpmBadge").textContent = `${settings.wpmMin}–${settings.wpmMax} WPM`;
     updateEstimate();
+    $("voiceInput").checked = settings.voiceInput;
+    $("hapticFeedback").checked = settings.hapticFeedback;
+    $("autoTheme").checked = settings.autoTheme;
   }
 
   function readSettings() {
@@ -309,7 +313,120 @@
     }
   }
 
-  /* ---- Events ---- */
+  /* ---- Mobile features: voice input, haptic feedback, fullscreen, auto-theme ---- */
+
+let voiceRecognition = null;
+let voiceListening = false;
+
+function initVoice() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    $("voiceInput").disabled = true;
+    $("voiceInput").checked = false;
+    settings.voiceInput = false;
+    return;
+  }
+  voiceRecognition = new SpeechRecognition();
+  voiceRecognition.continuous = true;
+  voiceRecognition.interimResults = true;
+  voiceRecognition.lang = settings.voiceLang;
+  voiceRecognition.onresult = (event) => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    $("draft").value = transcript;
+    updateEstimate();
+    save();
+    void haptic(10);
+  };
+  voiceRecognition.onend = () => {
+    if (voiceListening) voiceRecognition.start();
+    voiceListening = false;
+    $("voiceBtn").classList.remove("listening");
+  };
+  voiceRecognition.onerror = () => {
+    voiceListening = false;
+    $("voiceBtn").classList.remove("listening");
+  };
+}
+
+function toggleVoice() {
+  if (!voiceRecognition) {
+    scanStatus("Voice input not supported in this browser.", "error");
+    return;
+  }
+  if (voiceListening) {
+    voiceRecognition.stop();
+    voiceListening = false;
+    $("voiceBtn").classList.remove("listening");
+  } else {
+    voiceRecognition.start();
+    voiceListening = true;
+    $("voiceBtn").classList.add("listening");
+    void haptic(20);
+  }
+}
+
+function haptic(ms = 30) {
+  if (!settings.hapticFeedback) return;
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function updateFullscreenUI() {
+  $("fullscreenBtn").textContent = document.fullscreenElement ? "✕" : "⛶";
+}
+
+function initAutoTheme() {
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply() {
+    if (settings.autoTheme) {
+      document.body.style.colorScheme = prefersDark.matches ? "dark" : "light";
+    } else {
+      document.body.style.colorScheme = "light";
+    }
+  }
+  prefersDark.addEventListener("change", apply);
+  apply();
+}
+
+function toggleAutoTheme() {
+  settings.autoTheme = $("autoTheme").checked;
+  save();
+  if ($("autoTheme").checked) {
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+    document.body.style.colorScheme = prefersDark.matches ? "dark" : "light";
+  } else {
+    document.body.style.colorScheme = "light";
+  }
+}
+
+/* ---- Share target: handle incoming shared text ---- */
+function handleSharedText() {
+  const params = new URLSearchParams(location.search);
+  const text = params.get("text") || "";
+  const title = params.get("title") || "";
+  if (text) {
+    const combined = title ? `${title}\n\n${text}` : text;
+    const existing = $("draft").value.trim();
+    $("draft").value = existing ? `${existing}\n\n${combined}` : combined;
+    updateEstimate();
+    save();
+    $("draft").focus();
+    void haptic(50);
+    history.replaceState({}, document.title, location.pathname);
+  }
+}
+
+/* ---- Events ---- */
 
   $("connectBtn").addEventListener("click", () => {
     if (socket && socket.readyState === 1) { socket.close(); setLink("", "Not paired"); }
@@ -401,6 +518,20 @@
     save();
   });
 
+  /* ---- Mobile feature event listeners ---- */
+  $("voiceBtn").addEventListener("click", toggleVoice);
+  $("fullscreenBtn").addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", updateFullscreenUI);
+  $("voiceInput").addEventListener("change", () => {
+    settings.voiceInput = $("voiceInput").checked;
+    save();
+  });
+  $("hapticFeedback").addEventListener("change", () => {
+    settings.hapticFeedback = $("hapticFeedback").checked;
+    save();
+  });
+  $("autoTheme").addEventListener("change", toggleAutoTheme);
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
@@ -410,4 +541,7 @@
   if (!$("code").value) $("newCode").click();
   applySettings();
   renderStatus();
+  initVoice();
+  initAutoTheme();
+  handleSharedText();
 })();

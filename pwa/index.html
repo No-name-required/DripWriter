@@ -19,6 +19,10 @@
           <p>Human-paced typing · mobile</p>
         </div>
       </div>
+      <div class="topbar-actions">
+        <button id="voiceBtn" class="btn btn-ghost small" type="button" title="Voice input"><i>🎤</i></button>
+        <button id="fullscreenBtn" class="btn btn-ghost small" type="button" title="Fullscreen"><i>⛶</i></button>
+      </div>
       <span class="pill" id="linkPill"><i id="linkDot"></i><span id="linkText">Not paired</span></span>
     </header>
 
@@ -91,6 +95,37 @@
       </label>
       <label class="field">Auto-fix chance <span class="mini" id="fixVal">80%</span>
         <input id="fixRate" type="range" min="0" max="100" step="5" />
+      </label>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Mobile features</h2></div>
+      <label class="field">Voice input (dictation)
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Enable</span></span>
+          <span class="switch">
+            <input type="checkbox" id="voiceInput" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
+      <label class="field">Haptic feedback
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Vibrate on type</span></span>
+          <span class="switch">
+            <input type="checkbox" id="hapticFeedback" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
+      <label class="field">Auto dark mode
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Follow system</span></span>
+          <span class="switch">
+            <input type="checkbox" id="autoTheme" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
       </label>
     </section>
 

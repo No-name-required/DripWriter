@@ -14,6 +14,10 @@
     <header class="topbar">
       <span class="logo">✒</span>
       <div class="brand"><h1>DripWriter</h1><p>Phone only · Google Docs</p></div>
+      <div class="topbar-actions">
+        <button id="voiceBtn" class="btn btn-ghost small" type="button" title="Voice input"><i>🎤</i></button>
+        <button id="fullscreenBtn" class="btn btn-ghost small" type="button" title="Fullscreen"><i>⛶</i></button>
+      </div>
       <span class="pill" id="authPill"><i id="authDot"></i><span id="authText">Not signed in</span></span>
     </header>
 
@@ -76,6 +80,37 @@
       <label class="field">Speed variance <span class="mini" id="varianceVal">25%</span><input id="variance" type="range" min="0" max="80" /></label>
       <label class="field">Spelling error chance <span class="mini" id="typoVal">3%</span><input id="typoRate" type="range" min="0" max="15" step="0.5" /></label>
       <label class="field">Auto-fix chance <span class="mini" id="fixVal">80%</span><input id="fixRate" type="range" min="0" max="100" step="5" /></label>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Mobile features</h2></div>
+      <label class="field">Voice input (dictation)
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Enable</span></span>
+          <span class="switch">
+            <input type="checkbox" id="voiceInput" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
+      <label class="field">Haptic feedback
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Vibrate on type</span></span>
+          <span class="switch">
+            <input type="checkbox" id="hapticFeedback" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
+      <label class="field">Auto dark mode
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Follow system</span></span>
+          <span class="switch">
+            <input type="checkbox" id="autoTheme" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
     </section>
 
     <footer>DripWriter Phone Only · no computer, no relay</footer>
