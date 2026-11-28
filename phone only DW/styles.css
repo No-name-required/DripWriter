@@ -85,6 +85,60 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .hidden { display: none !important; }
 footer { text-align: center; color: var(--faint); font-size: 10px; padding: 6px 0 14px; }
 
+/* Natural, human-style animations — subtle and imperfect, not AI-polished */
+
+@keyframes nudge {
+  0% { transform: scale(1); }
+  100% { transform: scale(0.96); }
+}
+
+@keyframes slideIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Button press — slight, natural depression */
+.btn:active {
+  animation: nudge 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Progress bar — fills like a hand moving */
+.progress > div {
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Draft area — text appearing naturally */
+textarea {
+  transition: opacity 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Status pill changes */
+.scan-status {
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Voice listening — subtle pulse, not a machine blink */
+#voiceBtn.listening {
+  color: var(--red);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Fullscreen transition */
+.app.fullscreen {
+  transition: padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
 /* Switch styles */
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch-copy { font-size: 12px; color: var(--ink); }
@@ -109,7 +163,3 @@ footer { text-align: center; color: var(--faint); font-size: 10px; padding: 6px 
 /* Fullscreen mode */
 .app.fullscreen { padding: 8px; }
 .app.fullscreen .topbar-actions { margin-bottom: 8px; }
-
-/* Voice input visual */
-#voiceBtn.listening { color: var(--red); animation: pulse 1.5s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }

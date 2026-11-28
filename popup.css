@@ -739,7 +739,81 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
 }
 
-/* Footer */
+/* Natural, human-style animations — subtle and imperfect, not AI-polished */
+
+@keyframes nudge {
+  0% { transform: scale(1); }
+  100% { transform: scale(0.96); }
+}
+
+@keyframes slideIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes fillBar {
+  0% { width: 0; }
+  100% { width: var(--to-width); }
+}
+
+/* Button press — slight, natural depression */
+.btn:active,
+.tab:active,
+.link-btn:active {
+  animation: nudge 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Tab switching — gentle slide */
+.tab {
+  transition: background 0.12s cubic-bezier(0.4, 0, 0.2, 1), color 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tab.is-active {
+  animation: slideIn 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* View switching — soft fade instead of instant snap */
+.view {
+  transition: opacity 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.view.is-active {
+  animation: fadeIn 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Progress bar — fills like a hand moving, not a machine */
+.progress-bar {
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Switch toggle — slight spring feel */
+.switch-track {
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.switch-track::after {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Draft area — text appearing naturally */
+textarea {
+  transition: opacity 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Status pill changes */
+.status-pill {
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Prompt card toggle */
+.prompt-content {
+  transition: opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1), max-height 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .footer {
   display: flex;
