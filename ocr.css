@@ -197,7 +197,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: linear-gradient(135deg, #fef3c7, #fde68a);
@@ -220,11 +220,11 @@
 }
 
 .prompt-content {
-  padding: 0 12px 12px;
+  padding: 0 8px 10px;
 }
 
 .prompt-box {
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
