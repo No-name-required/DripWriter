@@ -129,10 +129,33 @@
       </label>
     </section>
 
+    <section class="card">
+      <div class="card-head"><h2>Cloud sync</h2><span class="mini" id="syncStatusPill">Off</span></div>
+      <label class="field">Supabase project URL
+        <input id="supabaseUrl" type="url" placeholder="https://xyz.supabase.co" />
+      </label>
+      <label class="field">Supabase anon key
+        <input id="supabaseKey" type="text" placeholder="eyJ..." autocomplete="off" />
+      </label>
+      <label class="field">Cloud sync
+        <label class="switch-row">
+          <span class="switch-copy"><span class="field-label">Sync draft & settings</span></span>
+          <span class="switch">
+            <input type="checkbox" id="cloudSyncEnabled" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </label>
+      <button id="supabaseConnectBtn" class="btn btn-primary" type="button">Connect</button>
+      <p class="hint" id="syncHint">Not connected. Enter your Supabase URL and anon key, then Connect.</p>
+    </section>
+
     <footer>DripWriter Mobile · runs locally, types through your computer</footer>
   </main>
 
   <script src="ocr/tesseract.min.js"></script>
+  <script src="https://cdn.esm.sh/@supabase/supabase-js@2"></script>
+  <script src="supabase-sync.js"></script>
   <script src="theme.js"></script>
   <script src="ocr-image.js"></script>
   <script src="ocr-engine.js"></script>

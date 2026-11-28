@@ -13,7 +13,10 @@
     personalDict: "",
     pausePatterns: false,
     hapticFeedback: false,
-    voiceLang: "en-US"
+    voiceLang: "en-US",
+    supabaseUrl: "",
+    supabaseKey: "",
+    cloudSyncEnabled: false
   };
 
   const STORAGE_KEY = "dripwriterSettings";
@@ -71,7 +74,13 @@
     personalDict: $("personalDict"),
     pausePatterns: $("pausePatterns"),
     hapticFeedback: $("hapticFeedback"),
-    voiceLang: $("voiceLang")
+    voiceLang: $("voiceLang"),
+    supabaseUrl: $("supabaseUrl"),
+    supabaseKey: $("supabaseKey"),
+    cloudSyncEnabled: $("cloudSyncEnabled"),
+    supabaseConnectBtn: $("supabaseConnectBtn"),
+    syncStatusBadge: $("syncStatusBadge"),
+    syncHint: $("syncHint")
   };
 
   let settings = { ...DEFAULT_SETTINGS };
@@ -137,7 +146,10 @@
       personalDict: String(s.personalDict || ""),
       pausePatterns: Boolean(s.pausePatterns),
       hapticFeedback: Boolean(s.hapticFeedback),
-      voiceLang: String(s.voiceLang || "en-US")
+      voiceLang: String(s.voiceLang || "en-US"),
+      supabaseUrl: String(s.supabaseUrl || ""),
+      supabaseKey: String(s.supabaseKey || ""),
+      cloudSyncEnabled: Boolean(s.cloudSyncEnabled)
     };
   }
 
@@ -224,6 +236,10 @@
     els.pausePatterns.checked = settings.pausePatterns;
     els.hapticFeedback.checked = settings.hapticFeedback;
     els.voiceLang.value = settings.voiceLang;
+    els.supabaseUrl.value = settings.supabaseUrl;
+    els.supabaseKey.value = settings.supabaseKey;
+    els.cloudSyncEnabled.checked = settings.cloudSyncEnabled;
+    updateSyncUI();
   }
 
   function updateSettingLabels() {
@@ -232,6 +248,21 @@
     els.fixVal.textContent = `${settings.fixRate}%`;
     els.wpmBadge.textContent = `${settings.wpmMin}–${settings.wpmMax} WPM`;
     els.typoBadge.textContent = `${settings.typoRate}% typos`;
+  }
+
+  function updateSyncUI() {
+    const connected = window.DripSync && window.DripSync.isConnected();
+    const enabled = settings.cloudSyncEnabled;
+    els.syncStatusBadge.textContent = connected
+      ? (enabled ? "Synced to cloud" : "Connected (sync off)")
+      : "Disconnected";
+    els.syncStatusBadge.className = connected
+      ? (enabled ? "badge" : "badge")
+      : "badge";
+    els.supabaseConnectBtn.disabled = !settings.supabaseUrl || !settings.supabaseKey;
+    els.syncHint.textContent = connected
+      ? `Last synced ${new Date(window.DripSync.getLastSyncAt()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+      : "Enter your Supabase URL and anon key, then click Connect.";
   }
 
   function updateEstimate() {
@@ -532,6 +563,7 @@
   els.draft.addEventListener("input", () => {
     updateEstimate();
     saveDraftSoon();
+    void syncDraftToCloud();
   });
 
   els.clearBtn.addEventListener("click", () => {
@@ -627,6 +659,88 @@
     saveSettingsSoon();
   });
 
+  /* ---- Supabase cloud sync ---- */
+
+  els.supabaseUrl.addEventListener("change", () => {
+    settings.supabaseUrl = els.supabaseUrl.value.trim();
+    saveSettingsSoon();
+    updateSyncUI();
+  });
+  els.supabaseKey.addEventListener("change", () => {
+    settings.supabaseKey = els.supabaseKey.value.trim();
+    saveSettingsSoon();
+    updateSyncUI();
+  });
+  els.cloudSyncEnabled.addEventListener("change", () => {
+    settings.cloudSyncEnabled = els.cloudSyncEnabled.checked;
+    window.DripSync.setSyncEnabled(settings.cloudSyncEnabled);
+    saveSettingsSoon();
+    updateSyncUI();
+    if (settings.cloudSyncEnabled && window.DripSync.isConnected()) {
+      void syncDraftToCloud();
+      void syncSettingsToCloud();
+    }
+  });
+  els.supabaseConnectBtn.addEventListener("click", async () => {
+    const url = els.supabaseUrl.value.trim();
+    const key = els.supabaseKey.value.trim();
+    if (!url || !key) {
+      els.syncHint.textContent = "Please enter both URL and anon key.";
+      return;
+    }
+    els.syncHint.textContent = "Connecting to Supabase…";
+    const ok = await window.DripSync.init(url, key);
+    if (ok) {
+      els.syncHint.textContent = "Connected to Supabase.";
+      if (settings.cloudSyncEnabled) {
+        void pullFromCloud();
+        void syncDraftToCloud();
+        void syncSettingsToCloud();
+      }
+    } else {
+      els.syncHint.textContent = "Connection failed. Check your URL and key.";
+    }
+    updateSyncUI();
+  });
+
+  async function syncDraftToCloud() {
+    if (!window.DripSync.isConnected() || !settings.cloudSyncEnabled) return;
+    await window.DripSync.pushDraft(els.draft.value);
+    updateSyncUI();
+  }
+
+  async function syncSettingsToCloud() {
+    if (!window.DripSync.isConnected() || !settings.cloudSyncEnabled) return;
+    await window.DripSync.pushSettings(settings);
+    updateSyncUI();
+  }
+
+  async function pullFromCloud() {
+    if (!window.DripSync.isConnected() || !settings.cloudSyncEnabled) return;
+    const [draftRes, settingsRes] = await Promise.all([
+      window.DripSync.pullDraft(),
+      window.DripSync.pullSettings(),
+    ]);
+    if (draftRes && draftRes.draft) {
+      // Only overwrite local draft if it's empty (cloud wins on first connect)
+      if (!els.draft.value.trim()) {
+        els.draft.value = draftRes.draft;
+        updateEstimate();
+      }
+    }
+    if (settingsRes && settingsRes.settings) {
+      // Merge cloud settings, but don't overwrite Supabase credentials
+      const cloudSettings = { ...settingsRes.settings };
+      delete cloudSettings.supabaseUrl;
+      delete cloudSettings.supabaseKey;
+      delete cloudSettings.cloudSyncEnabled;
+      settings = { ...settings, ...cloudSettings };
+      applySettingsToUI();
+      updateEstimate();
+    }
+    updateSyncUI();
+  }
+
   els.durationMin.addEventListener("change", () => {
     const value = clamp(Math.round(Number(els.durationMin.value) || 1), 1, 10080);
     settings.durationMin = value;
@@ -681,6 +795,16 @@
       els.draft.setSelectionRange(end, end);
     } catch {
       // The textarea always supports selection; this is just defensive.
+    }
+    // Cloud sync bootstrap
+    if (settings.cloudSyncEnabled && settings.supabaseUrl && settings.supabaseKey) {
+      const ok = await window.DripSync.init(settings.supabaseUrl, settings.supabaseKey);
+      updateSyncUI();
+      if (ok) {
+        void pullFromCloud();
+      }
+    } else {
+      updateSyncUI();
     }
   }
 

@@ -12,7 +12,8 @@
 
   const DEFAULTS = {
     wpmMin: 54, wpmMax: 84, speedVariance: 25, typoRate: 3, fixRate: 80,
-    voiceInput: false, hapticFeedback: false, autoTheme: true, voiceLang: "en-US"
+    voiceInput: false, hapticFeedback: false, autoTheme: true, voiceLang: "en-US",
+    supabaseUrl: "", supabaseKey: "", cloudSyncEnabled: false
   };
 
   let settings = { ...DEFAULTS };
@@ -616,6 +617,20 @@ function handleSharedText() {
   });
   $("autoTheme").addEventListener("change", toggleAutoTheme);
 
+  /* ---- Supabase cloud sync event listeners ---- */
+  $("supabaseConnectBtn").addEventListener("click", supabaseConnect);
+  $("cloudSyncEnabled").addEventListener("change", () => {
+    settings.cloudSyncEnabled = $("cloudSyncEnabled").checked;
+    window.DripSync.setSyncEnabled(settings.cloudSyncEnabled);
+    save();
+    updateSyncPill();
+    if (settings.cloudSyncEnabled && window.DripSync.isConnected()) {
+      void syncDraftToCloud();
+      void syncSettingsToCloud();
+    }
+  });
+  $("draft").addEventListener("input", () => { renderEstimate(); save(); void syncDraftToCloud(); });
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
@@ -629,4 +644,10 @@ function handleSharedText() {
   initVoice();
   initAutoTheme();
   handleSharedText();
+  if (settings.supabaseUrl && settings.supabaseKey && settings.cloudSyncEnabled) {
+    void window.DripSync.init(settings.supabaseUrl, settings.supabaseKey).then((ok) => {
+      updateSyncPill();
+      if (ok) void pullFromCloud();
+    });
+  }
 })();

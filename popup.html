@@ -292,11 +292,44 @@
       <button id="resetSettings" class="btn btn-ghost" type="button">Reset to defaults</button>
     </section>
 
+    <section class="card settings-card">
+      <div class="card-head"><h2>Cloud sync</h2><span class="badge" id="syncStatusBadge">Disconnected</span></div>
+      <div class="field">
+        <div class="field-head">
+          <label class="field-label" for="supabaseUrl">Supabase project URL</label>
+          <span class="hint block">https://xyz.supabase.co</span>
+        </div>
+        <input type="url" id="supabaseUrl" placeholder="https://xyz.supabase.co" />
+      </div>
+      <div class="field">
+        <div class="field-head">
+          <label class="field-label" for="supabaseKey">Supabase anon key</label>
+          <span class="hint block">Project Settings → API → anon public key</span>
+        </div>
+        <input type="text" id="supabaseKey" placeholder="eyJ..." autocomplete="off" />
+      </div>
+      <div class="field">
+        <label class="field-head">
+          <label class="switch-row">
+            <span class="switch-copy"><span class="field-label">Enable cloud sync</span></span>
+            <span class="switch">
+              <input type="checkbox" id="cloudSyncEnabled" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </label>
+      </div>
+      <button id="supabaseConnectBtn" class="btn btn-secondary" type="button">Connect</button>
+      <p class="hint" id="syncHint">Not connected. Enter your Supabase URL and anon key, then click Connect.</p>
+    </section>
+
     <footer class="footer">
       <span class="footer-dot"></span>
       <span>Runs locally in your browser</span>
     </footer>
   </div>
+  <script src="https://cdn.esm.sh/@supabase/supabase-js@2"></script>
+  <script src="supabase-sync.js"></script>
   <script src="ocr/tesseract.min.js"></script>
   <script src="ocr-image.js"></script>
   <script src="ocr-engine.js"></script>

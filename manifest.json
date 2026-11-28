@@ -9,8 +9,12 @@
     "scripting"
   ],
   "host_permissions": [
-    "https://docs.google.com/*"
+    "https://docs.google.com/*",
+    "https://*.supabase.co/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' https://cdn.esm.sh https://*.supabase.co; object-src 'self';"
+  },
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
