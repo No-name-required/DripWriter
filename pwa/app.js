@@ -426,66 +426,6 @@ function handleSharedText() {
   }
 }
 
-/* ---- Supabase cloud sync ---- */
-
-function updateSyncPill() {
-  const pill = $("syncStatusPill");
-  if (!pill) return;
-  const connected = window.DripSync && window.DripSync.isConnected();
-  pill.textContent = connected ? "Sync on" : "Off";
-  pill.className = "pill" + (connected ? " on" : "");
-}
-
-async function syncDraftToCloud() {
-  if (!window.DripSync || !window.DripSync.isConnected()) return;
-  await window.DripSync.pushDraft($("draft").value);
-  updateSyncPill();
-}
-
-async function syncSettingsToCloud() {
-  if (!window.DripSync || !window.DripSync.isConnected()) return;
-  await window.DripSync.pushSettings(settings);
-  updateSyncPill();
-}
-
-async function pullFromCloud() {
-  if (!window.DripSync || !window.DripSync.isConnected()) return;
-  const [draftRes, settingsRes] = await Promise.all([
-    window.DripSync.pullDraft(),
-    window.DripSync.pullSettings(),
-  ]);
-  if (draftRes && draftRes.draft && !$("draft").value.trim()) {
-    $("draft").value = draftRes.draft;
-    updateEstimate();
-  }
-  if (settingsRes && settingsRes.settings) {
-    const cloudSettings = { ...settingsRes.settings };
-    delete cloudSettings.supabaseUrl;
-    delete cloudSettings.supabaseKey;
-    delete cloudSettings.cloudSyncEnabled;
-    settings = { ...settings, ...cloudSettings };
-  }
-  updateSyncPill();
-}
-
-async function supabaseConnect() {
-  const url = $("supabaseUrl").value.trim();
-  const key = $("supabaseKey").value.trim();
-  if (!url || !key) { scanStatus("Enter Supabase URL and key first.", "error"); return; }
-  const ok = await window.DripSync.init(url, key);
-  updateSyncPill();
-  if (ok) {
-    if ($("cloudSyncEnabled").checked) {
-      await pullFromCloud();
-      await syncDraftToCloud();
-      await syncSettingsToCloud();
-    }
-    scanStatus("Connected to Supabase.", "done");
-  } else {
-    scanStatus("Connection failed. Check URL and key.", "error");
-  }
-}
-
 /* ---- Events ---- */
 
   $("connectBtn").addEventListener("click", () => {
@@ -592,29 +532,6 @@ async function supabaseConnect() {
   });
   $("autoTheme").addEventListener("change", toggleAutoTheme);
 
-  /* ---- Supabase cloud sync event listeners ---- */
-  $("supabaseConnectBtn").addEventListener("click", supabaseConnect);
-  $("cloudSyncEnabled").addEventListener("change", () => {
-    settings.cloudSyncEnabled = $("cloudSyncEnabled").checked;
-    window.DripSync.setSyncEnabled(settings.cloudSyncEnabled);
-    save();
-    updateSyncPill();
-    if (settings.cloudSyncEnabled && window.DripSync.isConnected()) {
-      void syncDraftToCloud();
-      void syncSettingsToCloud();
-    }
-  });
-  $("draft").addEventListener("input", () => {
-    updateEstimate();
-    save();
-    void syncDraftToCloud();
-  });
-  $("wpmMin").addEventListener("change", readSettings);
-  $("wpmMax").addEventListener("change", readSettings);
-  $("variance").addEventListener("change", readSettings);
-  $("typoRate").addEventListener("change", readSettings);
-  $("fixRate").addEventListener("change", readSettings);
-
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
@@ -627,10 +544,4 @@ async function supabaseConnect() {
   initVoice();
   initAutoTheme();
   handleSharedText();
-  if (settings.supabaseUrl && settings.supabaseKey && settings.cloudSyncEnabled) {
-    void window.DripSync.init(settings.supabaseUrl, settings.supabaseKey).then((ok) => {
-      updateSyncPill();
-      if (ok) void pullFromCloud();
-    });
-  }
 })();
