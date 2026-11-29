@@ -67,6 +67,7 @@
     resetSettings: $("resetSettings"),
     promptHead: $("promptHead"),
     promptBtn: $("promptToggle"),
+    promptCopyBtn: $("promptCopyBtn"),
     promptContent: $("promptContent"),
     promptText: $("promptText"),
     personalDict: $("personalDict"),
@@ -554,6 +555,35 @@
   els.promptBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     togglePrompt();
+  });
+
+  const flashCopied = () => {
+    els.promptCopyBtn.classList.add("copied");
+    els.promptCopyBtn.setAttribute("aria-label", "Copied");
+    els.promptCopyBtn.title = "Copied";
+    setTimeout(() => {
+      els.promptCopyBtn.classList.remove("copied");
+      els.promptCopyBtn.setAttribute("aria-label", "Copy prompt");
+      els.promptCopyBtn.title = "Copy prompt";
+    }, 1200);
+  };
+
+  els.promptCopyBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(PROMPT_TEXT);
+      flashCopied();
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = PROMPT_TEXT;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) flashCopied();
+    }
   });
 
   const scanImportFileBtn = document.getElementById("scanImportFileBtn");

@@ -38,7 +38,13 @@
       <section class="prompt-card">
         <div class="prompt-head" id="promptHead">
           <span class="prompt-title">ADD THIS INTO YOUR PROMPT BEFORE YOU START</span>
-          <button id="promptToggle" class="link-btn" type="button" aria-expanded="false">▼</button>
+          <span class="prompt-actions">
+            <button id="promptCopyBtn" class="prompt-copy" type="button" title="Copy prompt" aria-label="Copy prompt">
+              <svg class="copy-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <svg class="tick-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="promptToggle" class="link-btn" type="button" aria-expanded="false">▼</button>
+          </span>
         </div>
         <div id="promptContent" class="prompt-content hidden">
           <div class="prompt-box" id="promptText"></div>
