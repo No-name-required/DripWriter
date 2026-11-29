@@ -200,14 +200,22 @@
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  background: linear-gradient(90deg, #ff0040, #ff8c00, #ffee00, #00c853, #2979ff, #ab47bc, #ff0040);
+  background-size: 400% 100%;
+  animation: promptRainbow 8s linear infinite;
   box-shadow: 0 0 10px rgba(234, 179, 8, 0.35);
+}
+
+@keyframes promptRainbow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .prompt-title {
   font-size: 11px;
   font-weight: 700;
-  color: #713f12;
+  color: #111827;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
