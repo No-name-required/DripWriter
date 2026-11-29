@@ -200,8 +200,15 @@
   padding: 8px 10px;
   border: 2px solid #ff0040;
   border-radius: 10px;
-  background: #000000;
-  animation: promptRingRainbow 6s linear infinite;
+  background: linear-gradient(90deg, #ff0040, #ff8c00, #ffee00, #00c853, #2979ff, #ab47bc, #ff0040);
+  background-size: 400% 100%;
+  animation: promptRainbow 8s linear infinite, promptRingRainbow 6s linear infinite;
+}
+
+@keyframes promptRainbow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 @keyframes promptRingRainbow {
