@@ -65,6 +65,7 @@
     targetSec: $("targetSec"),
     durationNote: $("durationNote"),
     resetSettings: $("resetSettings"),
+    promptHead: $("promptHead"),
     promptBtn: $("promptToggle"),
     promptContent: $("promptContent"),
     promptText: $("promptText"),
@@ -541,12 +542,18 @@
     els.draft.focus();
   });
 
-  els.promptBtn.addEventListener("click", () => {
+  const togglePrompt = () => {
     const isOpen = els.promptContent.classList.contains("hidden");
     els.promptContent.classList.toggle("hidden", !isOpen);
     els.promptBtn.textContent = isOpen ? "▲" : "▼";
     els.promptBtn.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) els.promptText.textContent = PROMPT_TEXT;
+  };
+
+  els.promptHead.addEventListener("click", togglePrompt);
+  els.promptBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePrompt();
   });
 
   const scanImportFileBtn = document.getElementById("scanImportFileBtn");
