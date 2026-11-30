@@ -283,6 +283,23 @@
     }
   }
 
+  function dispatchHtmlPaste(el, html, plain, bubbling) {
+    if (!el) return false;
+    try {
+      const data = new DataTransfer();
+      data.setData("text/html", html);
+      data.setData("text/plain", plain);
+      el.dispatchEvent(new ClipboardEvent("paste", {
+        bubbles: Boolean(bubbling),
+        cancelable: Boolean(bubbling),
+        clipboardData: data
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function dispatchKeyboardTyping(el, text) {
     if (!el) return false;
     try {
@@ -1108,6 +1125,12 @@
           }
         }
 
+        const tableBlock = target.kind === "docs" && run.tableAt.get(run.index);
+        if (tableBlock) {
+          await insertTableBlock(run, target, tableBlock);
+          continue;
+        }
+
         const char = chars[run.index];
         const remaining = chars.slice(run.index + 1).join("");
 
@@ -1171,6 +1194,109 @@
     }
   }
 
+  // ---- Plain-text tables (tab-separated or Markdown) → real editor tables ----
+
+  function splitTableRow(line) {
+    const trimmed = line.trim();
+    if (/^\|.*\|\s*$/.test(trimmed)) {
+      return trimmed.slice(1, -1).split("|").map((cell) => cell.trim());
+    }
+    if (line.includes("\t")) {
+      return line.split("\t").map((cell) => cell.trim());
+    }
+    return null;
+  }
+
+  function isTableDivider(cells) {
+    return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell));
+  }
+
+  function findTableBlocks(source) {
+    const text = String(source);
+    const rawLines = text.split("\n");
+    const lines = rawLines.map((line) => line.replace(/\r$/, ""));
+    const starts = [];
+    let offset = 0;
+    for (const raw of rawLines) {
+      starts.push(offset);
+      offset += raw.length + 1;
+    }
+
+    const blocks = [];
+    let i = 0;
+    while (i < lines.length) {
+      const first = splitTableRow(lines[i]);
+      if (!first || first.length < 2) { i += 1; continue; }
+
+      const markdown = /^\s*\|/.test(lines[i]);
+      const cols = first.length;
+      const rows = [];
+      let hasDivider = false;
+      let j = i;
+      while (j < lines.length) {
+        const cells = splitTableRow(lines[j]);
+        if (!cells || cells.length !== cols) break;
+        if (isTableDivider(cells)) {
+          hasDivider = true;
+          j += 1;
+          continue;
+        }
+        rows.push(cells);
+        j += 1;
+      }
+
+      if (rows.length >= 2 && (!markdown || hasDivider)) {
+        const rawBlock = rawLines.slice(i, j).join("\n");
+        blocks.push({
+          start: starts[i],
+          end: starts[i] + rawBlock.length,
+          text: lines.slice(i, j).join("\n"),
+          rows,
+          hasDivider
+        });
+        i = j;
+      } else {
+        i += 1;
+      }
+    }
+    return blocks;
+  }
+
+  function buildTableHtml(block) {
+    const escapeHtml = (value) => String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    const body = block.rows.map((cells, rowIndex) => {
+      const tag = rowIndex === 0 && block.hasDivider ? "th" : "td";
+      return `<tr>${cells.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
+    }).join("");
+    return `<table border="1" cellpadding="4" cellspacing="0"><tbody>${body}</tbody></table>`;
+  }
+
+  async function insertTableBlock(run, target, block) {
+    const html = buildTableHtml(block);
+    const variants = [
+      () => dispatchHtmlPaste(target.el, html, block.text, false),
+      () => dispatchHtmlPaste(target.el, html, block.text, true),
+      () => tryExec(target.doc, "insertHTML", html),
+      () => dispatchPaste(target.el, block.text, false),
+      () => dispatchPaste(target.el, block.text, true)
+    ];
+    let inserted = false;
+    for (const apply of variants) {
+      if (await attemptDocsMethod(target, { apply }, "")) { inserted = true; break; }
+    }
+    if (!inserted) {
+      throw new Error("Google Docs rejected the table. Click inside the document and press Start again.");
+    }
+    const cells = block.rows.reduce((sum, row) => sum + row.length, 0);
+    await delay(run, Math.max(180, cells * 35) * run.scale);
+    run.typed += block.text;
+    run.index = block.endIndex - 1;
+  }
+
   // ---- Lifecycle ----
 
   async function startRun(text, rawSettings) {
@@ -1211,6 +1337,12 @@
     acquireWakeLock();
 
     const chars = Array.from(source);
+    const tableAt = new Map();
+    for (const block of findTableBlocks(source)) {
+      const startIndex = Array.from(source.slice(0, block.start)).length;
+      const endIndex = Array.from(source.slice(0, block.end)).length;
+      tableAt.set(startIndex, { ...block, endIndex });
+    }
     const run = {
       cancelled: false,
       paused: false,
@@ -1219,6 +1351,7 @@
       target,
       text: source,
       chars,
+      tableAt,
       index: 0,
       typed: "",
       totalWords: countWords(source),
