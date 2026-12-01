@@ -548,7 +548,7 @@
     els.promptContent.classList.toggle("hidden", !isOpen);
     els.promptBtn.textContent = isOpen ? "▲" : "▼";
     els.promptBtn.setAttribute("aria-expanded", String(isOpen));
-    if (isOpen) els.promptText.textContent = PROMPT_TEXT;
+    if (isOpen) els.promptText.textContent = "make sure to copy this into your ai before asking it to write\n\n" + PROMPT_TEXT;
   };
 
   els.promptHead.addEventListener("click", togglePrompt);
